@@ -1,0 +1,189 @@
+{
+ "title": "TOPIK II 읽기 102회 1-15번",
+ "exam": {
+  "enabled": true,
+  "minutes": 15
+ },
+ "questions": [
+  {
+   "text": "1번",
+   "imageUrl": "images/102_1.png",
+   "options": [
+    "",
+    "",
+    "",
+    ""
+   ],
+   "correct": 0,
+   "variant": false
+  },
+  {
+   "text": "2번",
+   "imageUrl": "images/102_2.png",
+   "options": [
+    "",
+    "",
+    "",
+    ""
+   ],
+   "correct": 0,
+   "variant": false
+  },
+  {
+   "text": "3번",
+   "imageUrl": "images/102_3.png",
+   "options": [
+    "",
+    "",
+    "",
+    ""
+   ],
+   "correct": 3,
+   "variant": false
+  },
+  {
+   "text": "4번",
+   "imageUrl": "images/102_4.png",
+   "options": [
+    "",
+    "",
+    "",
+    ""
+   ],
+   "correct": 3,
+   "variant": false
+  },
+  {
+   "text": "5번",
+   "imageUrl": "images/102_5.png",
+   "options": [
+    "",
+    "",
+    "",
+    ""
+   ],
+   "correct": 0,
+   "variant": false
+  },
+  {
+   "text": "6번",
+   "imageUrl": "images/102_6.png",
+   "options": [
+    "",
+    "",
+    "",
+    ""
+   ],
+   "correct": 2,
+   "variant": false
+  },
+  {
+   "text": "7번",
+   "imageUrl": "images/102_7.png",
+   "options": [
+    "",
+    "",
+    "",
+    ""
+   ],
+   "correct": 1,
+   "variant": false
+  },
+  {
+   "text": "8번",
+   "imageUrl": "images/102_8.png",
+   "options": [
+    "",
+    "",
+    "",
+    ""
+   ],
+   "correct": 0,
+   "variant": false
+  },
+  {
+   "text": "9번",
+   "imageUrl": "images/102_9.png",
+   "options": [
+    "",
+    "",
+    "",
+    ""
+   ],
+   "correct": 1,
+   "variant": false
+  },
+  {
+   "text": "10번",
+   "imageUrl": "images/102_10.png",
+   "options": [
+    "",
+    "",
+    "",
+    ""
+   ],
+   "correct": 3,
+   "variant": false
+  },
+  {
+   "text": "11번",
+   "imageUrl": "images/102_11.png",
+   "options": [
+    "",
+    "",
+    "",
+    ""
+   ],
+   "correct": 1,
+   "variant": false
+  },
+  {
+   "text": "12번",
+   "imageUrl": "images/102_12.png",
+   "options": [
+    "",
+    "",
+    "",
+    ""
+   ],
+   "correct": 0,
+   "variant": false
+  },
+  {
+   "text": "13번",
+   "imageUrl": "images/102_13.png",
+   "options": [
+    "",
+    "",
+    "",
+    ""
+   ],
+   "correct": 0,
+   "variant": false
+  },
+  {
+   "text": "14번",
+   "imageUrl": "images/102_14.png",
+   "options": [
+    "",
+    "",
+    "",
+    ""
+   ],
+   "correct": 1,
+   "variant": false
+  },
+  {
+   "text": "15번",
+   "imageUrl": "images/102_15.png",
+   "options": [
+    "",
+    "",
+    "",
+    ""
+   ],
+   "correct": 0,
+   "variant": false
+  }
+ ]
+}
