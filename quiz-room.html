@@ -618,7 +618,7 @@ function newEmptyQuiz() {
   return { id: uid(), title: '', questions: [ newEmptyQuestion() ] };
 }
 function newEmptyQuestion() {
-  return { id: uid(), type: 'mc', text: '', imageUrl: '', options: ['', '', '', ''], correct: 0, variant: false, correctIndices: [], pairs: [ newEmptyPair(), newEmptyPair() ] };
+  return { id: uid(), type: 'mc', text: '', imageUrl: '', options: ['', '', '', ''], correct: 0, variant: false, sameAsPrev: false, correctIndices: [], pairs: [ newEmptyPair(), newEmptyPair() ] };
 }
 function newEmptyPair() {
   return { id: uid(), left: '', right: '' };
@@ -693,7 +693,7 @@ async function renderManage() {
         exam: data.exam && data.exam.enabled ? { enabled: true, minutes: data.exam.minutes || null } : { enabled: false, minutes: null },
         questions: data.questions.map(x => {
           const base = newEmptyQuestion();
-          return Object.assign(base, { text: x.text || '', imageUrl: x.imageUrl || '', options: x.options || base.options, correct: x.correct || 0, variant: !!x.variant, type: 'mc' });
+          return Object.assign(base, { text: x.text || '', imageUrl: x.imageUrl || '', options: x.options || base.options, correct: x.correct || 0, variant: !!x.variant, sameAsPrev: !!x.sameAsPrev, type: 'mc' });
         })
       };
       await persistQuiz(quiz);
@@ -833,6 +833,9 @@ function renderQuizEditor(body) {
     qWrap.querySelectorAll('.q-variant').forEach(el => {
       el.onchange = () => { q.questions[+el.dataset.qi].variant = el.checked; };
     });
+    qWrap.querySelectorAll('.q-same').forEach(el => {
+      el.onchange = () => { q.questions[+el.dataset.qi].sameAsPrev = el.checked; };
+    });
     qWrap.querySelectorAll('.q-image').forEach(el => {
       el.oninput = () => { q.questions[+el.dataset.qi].imageUrl = el.value; };
       el.onchange = () => {
@@ -903,6 +906,7 @@ function renderQuizEditor(body) {
     return `
         <input type="text" class="q-text" data-qi="${i}" value="${escapeAttr(qq.text)}" placeholder="${isExam() ? 'Question label (e.g. 28번)' : 'Type the question'}">
         ${isExam() ? `<label style="display:flex; align-items:center; gap:8px; color: var(--ink); font-weight:600; margin-bottom:10px;"><input type="checkbox" class="q-variant" data-qi="${i}" ${qq.variant ? 'checked' : ''}> Show a "기출 변형" button on this question (rewritten from a past paper)</label>` : ''}
+        ${isExam() && i > 0 ? `<label style="display:flex; align-items:center; gap:8px; color: var(--ink); font-weight:600; margin-bottom:10px;"><input type="checkbox" class="q-same" data-qi="${i}" ${qq.sameAsPrev ? 'checked' : ''}> Same passage as the previous question (students see them together on one screen)</label>` : ''}
         <label>${isExam() ? 'Passage image (the whole question). Paste the GitHub file link, or a path like images/102_28.png' : 'Image URL (optional — paste the GitHub file link, converts automatically)'}</label>
         <input type="text" class="q-image" data-qi="${i}" value="${escapeAttr(qq.imageUrl||'')}" placeholder="Paste the github.com/.../blob/... link here (leave blank if none)">
         ${qq.imageUrl ? `<img src="${escapeAttr(qq.imageUrl)}" style="max-width:100%; max-height:180px; display:block; margin-bottom:12px; border:1px solid var(--line); border-radius:4px;" onerror="this.style.display='none'">` : ''}
@@ -1403,13 +1407,37 @@ function drawExam() {
   examClockInt = setInterval(tick, 500);
 }
 
-function drawExamQuestion() {
+function examGroup(qs, i) {
+  let s = i, e = i;
+  while (s > 0 && qs[s].sameAsPrev) s--;
+  while (e + 1 < qs.length && qs[e + 1].sameAsPrev) e++;
+  return [s, e];
+}
+
+function drawExamQuestion(scrollToIdx) {
   const qs = studentQuiz.questions;
-  const q = qs[examIdx];
+  const [gs, ge] = examGroup(qs, examIdx);
+  const q = qs[gs]; // the first question of the group owns the passage image
   const nav = document.getElementById('examNav');
-  nav.innerHTML = qs.map((x, i) => `<button data-i="${i}" class="${examSub.answers[x.id] !== undefined ? 'answered' : ''} ${i === examIdx ? 'current' : ''}">${escapeHtml(x.text)}</button>`).join('');
-  nav.querySelectorAll('button').forEach(b => { b.onclick = () => { examIdx = +b.dataset.i; drawExamQuestion(); }; });
-  const picked = examSub.answers[q.id];
+  const drawNav = () => {
+    nav.innerHTML = qs.map((x, i) => `<button data-i="${i}" class="${examSub.answers[x.id] !== undefined ? 'answered' : ''} ${i >= gs && i <= ge ? 'current' : ''}">${escapeHtml(x.text)}</button>`).join('');
+    nav.querySelectorAll('button').forEach(b => { b.onclick = () => { examIdx = +b.dataset.i; drawExamQuestion(examIdx); }; });
+  };
+  drawNav();
+  const blocks = [];
+  for (let k = gs; k <= ge; k++) {
+    const m = qs[k];
+    const picked = examSub.answers[m.id];
+    const prompt = (k > gs && m.imageUrl)
+      ? `<div style="position:relative; width:100%; aspect-ratio:2000/98; overflow:hidden; margin-bottom:10px;"><img src="${escapeAttr(m.imageUrl)}" style="display:block; width:100%; margin-top:-4%;" onerror="this.parentNode.style.display='none'"></div>`
+      : '';
+    blocks.push(`
+      <div id="exq-${k}" style="${k > gs ? 'margin-top:26px; padding-top:18px; border-top:1.5px solid var(--line);' : ''}">
+        ${prompt}
+        <div class="exam-opts" data-k="${k}">${m.options.map((opt, oi) => `
+          <button class="opt-btn ${picked === oi ? 'exam-sel' : ''}" data-oi="${oi}">${CIRC[oi] || (oi+1)} ${escapeHtml(opt)}</button>`).join('')}</div>
+      </div>`);
+  }
   document.getElementById('examQ').innerHTML = `
     ${q.variant ? `<div style="margin-bottom:10px;"><button class="btn secondary" id="variantBtn" style="padding:4px 12px; font-size:13px;">기출 변형</button><div class="hint" id="variantNote" style="display:none; margin:8px 0 0;">This passage is rewritten from the real exam, because the official passage is not published.</div></div>` : ''}
     ${q.imageUrl ? `<div class="mark-wrap"><img id="examImg" src="${escapeAttr(q.imageUrl)}" onerror="this.style.display='none'"><canvas id="markCanvas" class="mark-canvas"></canvas></div>
@@ -1418,14 +1446,13 @@ function drawExamQuestion() {
       <button class="btn secondary" id="markUndo">Undo</button>
       <button class="btn secondary" id="markClear">Clear</button>
     </div>` : ''}
-    <div id="examOpts">${q.options.map((opt, oi) => `
-      <button class="opt-btn ${picked === oi ? 'exam-sel' : ''}" data-oi="${oi}">${CIRC[oi] || (oi+1)} ${escapeHtml(opt)}</button>`).join('')}</div>
-    <div class="btn-row" style="margin-top:6px;">
-      <button class="btn secondary" id="examPrev" ${examIdx === 0 ? 'disabled' : ''}>Back</button>
-      <button class="btn secondary" id="examNext" ${examIdx === qs.length - 1 ? 'disabled' : ''}>Next</button>
-      ${examIdx === qs.length - 1 ? '<button class="btn jade" id="examSubmit" style="margin-left:auto;">Submit all answers</button>' : ''}
+    ${blocks.join('')}
+    <div class="btn-row" style="margin-top:18px;">
+      <button class="btn secondary" id="examPrev" ${gs === 0 ? 'disabled' : ''}>Back</button>
+      <button class="btn secondary" id="examNext" ${ge === qs.length - 1 ? 'disabled' : ''}>Next</button>
+      ${ge === qs.length - 1 ? '<button class="btn jade" id="examSubmit" style="margin-left:auto;">Submit all answers</button>' : ''}
     </div>
-    <div class="hint" style="margin-top:12px;">${examIdx === qs.length - 1
+    <div class="hint" style="margin-top:12px;">${ge === qs.length - 1
       ? 'This sends the answers for every question. You cannot change them after this.'
       : 'Your answer is saved when you tap it. Press Submit all answers on the last question when you are done.'}</div>`;
   const vBtn = document.getElementById('variantBtn');
@@ -1468,21 +1495,30 @@ function drawExamQuestion() {
     document.getElementById('markUndo').onclick = () => { strokes().pop(); redraw(); saveSub(); };
     document.getElementById('markClear').onclick = () => { examSub.marks[q.id] = []; redraw(); saveSub(); };
   }
-  document.querySelectorAll('#examOpts .opt-btn').forEach(b => {
-    b.onclick = () => {
-      examSub.answers[q.id] = +b.dataset.oi;
-      sSet(subKey(studentJoinCode, studentName), examSub);
-      drawExamQuestion();
-    };
+  // tapping an answer only updates the buttons, so the page does not jump back to the top
+  document.querySelectorAll('#examQ .exam-opts').forEach(box => {
+    const m = qs[+box.dataset.k];
+    box.querySelectorAll('.opt-btn').forEach(b => {
+      b.onclick = () => {
+        examSub.answers[m.id] = +b.dataset.oi;
+        sSet(subKey(studentJoinCode, studentName), examSub);
+        box.querySelectorAll('.opt-btn').forEach(x => x.classList.toggle('exam-sel', x === b));
+        drawNav();
+      };
+    });
   });
-  document.getElementById('examPrev').onclick = () => { examIdx--; drawExamQuestion(); };
-  document.getElementById('examNext').onclick = () => { examIdx++; drawExamQuestion(); };
+  document.getElementById('examPrev').onclick = () => { examIdx = examGroup(qs, gs - 1)[0]; drawExamQuestion(); window.scrollTo(0, 0); };
+  document.getElementById('examNext').onclick = () => { examIdx = ge + 1; drawExamQuestion(); window.scrollTo(0, 0); };
   const submitBtn = document.getElementById('examSubmit');
   if (submitBtn) submitBtn.onclick = async () => {
     const left = qs.filter(x => examSub.answers[x.id] === undefined).length;
     const msg = left ? `You have ${left} unanswered. Submit all answers now?` : 'Submit all answers?';
     if (confirm(msg)) await submitExam();
   };
+  if (scrollToIdx !== undefined) {
+    const t = document.getElementById('exq-' + scrollToIdx);
+    if (scrollToIdx > gs && t) t.scrollIntoView({ block: 'start' }); else window.scrollTo(0, 0);
+  }
 }
 
 // ================= STUDENT =================
